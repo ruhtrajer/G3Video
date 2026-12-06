@@ -34,9 +34,50 @@
 {% if format_mode %}
 <font face="Geneva, Chicago, Arial, sans-serif" size="1" color="#555555">
   Format : <b>{{ "4:3 (recadré)" if format_mode == "crop" else "Original (bandes noires)" }}</b>
+  &nbsp;&nbsp;&nbsp;
+  Ordinateur : <b>{{ target_profiles[target_computer].description }}</b>
+</font>
+<br><br>
+{% else %}
+<font face="Geneva, Chicago, Arial, sans-serif" size="1" color="#555555">
+  Ordinateur : <b>{{ target_profiles[target_computer].description }}</b>
 </font>
 <br><br>
 {% endif %}
+
+<!-- SELECTION ORDINATEUR -->
+<table border="0" cellspacing="0" cellpadding="0">
+<tr><td bgcolor="#FFFFFF">
+<table border="0" cellspacing="1" cellpadding="0">
+<tr><td bgcolor="#999999">
+<table border="0" cellspacing="0" cellpadding="6">
+<tr>
+<td bgcolor="#DDDDDD">
+<font face="Geneva, Chicago, Chicago, Arial, sans-serif" size="2">
+  Choisir l'ordinateur :
+</font>
+</td>
+<td bgcolor="#FFFFFF">
+<form method="get" action="/watch">
+<input type="hidden" name="id" value="{{ video_id }}">
+{% if format_mode %}<input type="hidden" name="format" value="{{ format_mode }}">{% endif %}
+{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+<select name="computer" id="computer" style="font-family:Geneva,Chicago,sans-serif;">
+{% for computer_id in target_computers %}
+{% set selected = (computer_id == target_computer) %}
+<option value="{{ computer_id }}"{{ ' selected' if selected else '' }}>{{ target_profiles[computer_id].description }}</option>
+{% endfor %}
+</select>
+<input type="submit" value=" Appliquer ">
+</form>
+</td>
+</tr>
+</table>
+</td></tr>
+</table>
+</td></tr>
+</table>
+<br>
 
 {% if status == "ready" %}
 <!-- READY PANEL -->

@@ -55,7 +55,7 @@
 </table>
 {% elif results %}
 {% for r in results %}
-{% set watch_base = "/watch?id=" ~ (r.id | urlencode) ~ "&back=" ~ (("/channel?id=" ~ channel_id) | urlencode) %}
+{% set watch_base = "/watch?id=" ~ (r.id | urlencode) ~ "&back=" ~ (("/channel?id=" ~ channel_id) | urlencode) ~ "&computer=" ~ (target_computer | urlencode) %}
 <!-- RESULT PANEL -->
 <table border="0" cellspacing="0" cellpadding="0" width="100%">
 <tr><td bgcolor="#FFFFFF">
@@ -115,6 +115,29 @@
 <!-- ACTION BUTTONS -->
 <table border="0" cellspacing="2" cellpadding="0">
 <tr>
+  <td>
+    <table border="0" cellspacing="0" cellpadding="0">
+    <tr><td bgcolor="#FFFFFF">
+    <table border="0" cellspacing="1" cellpadding="0">
+    <tr><td bgcolor="#999999">
+    <font face="Charcoal, Geneva, Chicago, Arial, sans-serif" size="2">
+      <form method="GET" action="/channel">
+      <input type="hidden" name="id" value="{{ channel_id | urlencode }}">
+      Ordinateur : 
+      <select name="computer" id="computer" style="font-family:Geneva,Chicago,sans-serif;">
+      {% for computer_id in target_computers %}
+      {% set selected = (computer_id == target_computer) %}
+      <option value="{{ computer_id }}"{{ ' selected' if selected else '' }}>{{ target_profiles[computer_id].description }}</option>
+      {% endfor %}
+      </select>
+      <input type="submit" value=" Changer ">
+      </form>
+    </font>
+    </td></tr>
+    </table>
+    </td></tr>
+    </table>
+  </td>
   <td>
     <table border="0" cellspacing="0" cellpadding="0">
     <tr><td bgcolor="#FFFFFF">
