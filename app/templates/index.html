@@ -33,6 +33,18 @@
     </td></tr>
     </table>
     <br>
+    <!-- SELECTION ORDINATEUR -->
+    <font face="Charcoal, Geneva, Chicago, Arial, sans-serif" size="2">
+      <b>Ordinateur cible :</b>
+    </font>
+    <br>
+    <select name="computer" id="computer" style="font-family:Geneva,Chicago,sans-serif;">
+    {% for computer_id in target_computers %}
+    {% set selected = (computer_id == target_computer) %}
+    <option value="{{ computer_id }}"{{ ' selected' if selected else '' }}>{{ target_profiles[computer_id].description }}</option>
+    {% endfor %}
+    </select>
+    <br><br>
     <input type="submit" value=" Chercher ">
   </td>
 </tr>

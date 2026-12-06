@@ -91,6 +91,29 @@ def _detect_encoders():
         return _VIDEO_ENCODER, _AUDIO_ENCODER
 
 
+TARGET_COMPUTERS = ("imac-g3", "imac-g5", "powerbook-g4")
+
+TARGET_PROFILES = {
+    "imac-g3": {
+        "video_bitrate": "300k",
+        "audio_sample_rate": "22050",
+        "audio_channels": 1,
+        "description": "iMac G3 (macOS 8.6/9, QuickTime 5)",
+    },
+    "imac-g5": {
+        "video_bitrate": "400k",
+        "audio_sample_rate": "22050",
+        "audio_channels": 1,
+        "description": "iMac G5 (macOS X 10.5.8, QuickTime 7)",
+    },
+    "powerbook-g4": {
+        "video_bitrate": "400k",
+        "audio_sample_rate": "44100",
+        "audio_channels": 1,
+        "description": "Powerbook G4 (macOS X 10.5.8, QuickTime 7)",
+    },
+}
+
 FORMAT_MODES = ("crop", "original")
 
 
@@ -126,18 +149,19 @@ def _fetch_title(video_id):
         return "Vidéo", ""
 
 
-def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
+def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop", target_computer="imac-g3"):
     intermediary = None
+    profile = TARGET_PROFILES.get(target_computer, TARGET_PROFILES["imac-g3"])
     try:
         with lock:
-            tasks[video_id] = {"status": "downloading", "progress": 5, "title": "Vidéo", "description": "", "format_mode": format_mode}
+            tasks[video_id] = {"status": "downloading", "progress": 5, "title": "Vidéo", "description": "", "format_mode": format_mode, "target_computer": target_computer}
 
         title, description = _fetch_title(video_id)
         intermediary = os.path.join(output_dir, f"{video_id}.mp4")
         output_path = os.path.join(output_dir, f"{video_id}.mov")
 
         with lock:
-            tasks[video_id] = {"status": "downloading", "progress": 10, "title": title, "description": description, "format_mode": format_mode}
+            tasks[video_id] = {"status": "downloading", "progress": 10, "title": title, "description": description, "format_mode": format_mode, "target_computer": target_computer}
 
         d = subprocess.run(
             ["yt-dlp", *_node_runtime_args(), "-f", DOWNLOAD_FORMAT, "--merge-output-format", "mp4", "-o", intermediary, video_id],
@@ -147,7 +171,7 @@ def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
             raise RuntimeError(f"yt-dlp a échoué : {d.stderr.strip()}")
 
         with lock:
-            tasks[video_id] = {"status": "transcoding", "progress": 40, "title": title, "description": description, "format_mode": format_mode}
+            tasks[video_id] = {"status": "transcoding", "progress": 40, "title": title, "description": description, "format_mode": format_mode, "target_computer": target_computer}
 
         video_enc, audio_enc = _detect_encoders()
 
@@ -155,7 +179,7 @@ def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
             "ffmpeg", "-y",
             "-i", intermediary,
             "-c:v", video_enc,
-            "-b:v", "500k",
+            "-b:v", profile["video_bitrate"],
             "-vf", _build_vf_filter(format_mode),
         ]
         if video_enc == "mpeg4":
@@ -163,8 +187,8 @@ def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
         cmd += [
             "-c:a", audio_enc,
             "-b:a", "32k",
-            "-ar", "22050",
-            "-ac", "1",
+            "-ar", profile["audio_sample_rate"],
+            "-ac", str(profile["audio_channels"]),
             "-movflags", "+faststart",
             output_path,
         ]
@@ -180,6 +204,7 @@ def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
                 "status": "ready", "progress": 100,
                 "title": title, "description": description,
                 "format_mode": format_mode,
+                "target_computer": target_computer,
             }
 
     except subprocess.TimeoutExpired:
@@ -194,10 +219,12 @@ def _run_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
             tasks[video_id] = {"status": "error", "error": str(e)}
 
 
-def start_transcode(video_id, output_dir, tasks, lock, format_mode="crop"):
+def start_transcode(video_id, output_dir, tasks, lock, format_mode="crop", target_computer="imac-g3"):
+    if target_computer not in TARGET_COMPUTERS:
+        target_computer = "imac-g3"
     with lock:
         if video_id in tasks and tasks[video_id].get("status") not in ("error",):
             return
-        tasks[video_id] = {"status": "queued", "progress": 0, "format_mode": format_mode}
-    thread = threading.Thread(target=_run_transcode, args=(video_id, output_dir, tasks, lock, format_mode), daemon=True)
+        tasks[video_id] = {"status": "queued", "progress": 0, "format_mode": format_mode, "target_computer": target_computer}
+    thread = threading.Thread(target=_run_transcode, args=(video_id, output_dir, tasks, lock, format_mode, target_computer), daemon=True)
     thread.start()

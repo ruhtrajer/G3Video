@@ -7,7 +7,7 @@ import logging
 import urllib.request
 from flask import Flask, render_template, request, send_from_directory, jsonify, abort
 from app.youtube import search_youtube, list_channel_videos, get_channel_avatar_url, CHANNEL_ID_PATTERN
-from app.transcoder import start_transcode, sanitize_video_id, sanitize_filename, FORMAT_MODES
+from app.transcoder import start_transcode, sanitize_video_id, sanitize_filename, FORMAT_MODES, TARGET_COMPUTERS, TARGET_PROFILES
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -24,6 +24,23 @@ THUMBNAIL_TIMEOUT = 10
 
 tasks = {}
 tasks_lock = threading.Lock()
+
+DEFAULT_TARGET_COMPUTER = "imac-g3"
+
+
+def _target_computer():
+    target = request.args.get("computer", DEFAULT_TARGET_COMPUTER)
+    return target if target in TARGET_COMPUTERS else DEFAULT_TARGET_COMPUTER
+
+
+@app.context_processor
+def inject_target_computer():
+    return {
+        "target_computer": _target_computer(),
+        "target_computers": TARGET_COMPUTERS,
+        "target_profiles": TARGET_PROFILES,
+        "default_target_computer": DEFAULT_TARGET_COMPUTER,
+    }
 
 CLEANUP_INTERVAL = 300
 FILE_TTL = 3600
@@ -109,11 +126,13 @@ def watch():
     if raw_format not in FORMAT_MODES:
         raw_format = "crop"
 
+    target_computer = _target_computer()
+
     back = request.args.get("back", "")
     if not (back.startswith("/search?q=") or back.startswith("/channel?id=")):
         back = ""
 
-    start_transcode(video_id, app.config["VIDEO_DIR"], tasks, tasks_lock, format_mode=raw_format)
+    start_transcode(video_id, app.config["VIDEO_DIR"], tasks, tasks_lock, format_mode=raw_format, target_computer=target_computer)
 
     with tasks_lock:
         task = tasks.get(video_id, {})
@@ -126,6 +145,7 @@ def watch():
                            progress=task.get("progress", 0),
                            error=task.get("error", ""),
                            format_mode=task.get("format_mode", raw_format),
+                           target_computer=task.get("target_computer", target_computer),
                            back=back,)
 
 

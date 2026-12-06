@@ -91,6 +91,30 @@ Les encodeurs sont détectés automatiquement au premier transcodage. Si `svq3` 
 
 ---
 
+## Choix de l'ordinateur cible
+
+L'interface permet de choisir pour quel ordinateur le téléchargement/la lecture de la vidéo sera optimisé. Trois ordinateurs sont prises en charge :
+
+| Identifiant | Description |
+|---|---|
+| `imac-g3` | iMac G3 (macOS 8.6/9, QuickTime 5) |
+| `imac-g5` | iMac G5 (macOS X 10.5.8, QuickTime 7) |
+| `powerbook-g4` | PowerBook G4 (macOS X 10.5.8, QuickTime 7) |
+
+Le choix se fait via le paramètre `computer` (`imac-g3` par défaut). Il est transmis sur les pages (accueil, recherche, chaîne, lecture) et devient la valeur de `target_computer` enregistrée dans la tâche de transcodage.
+
+Le profil cible définit les réglages ffmpeg : débit vidéo, taux d'échantillonnage audio et nombre de canaux audio :
+
+| Ordinateur | Vidéo | Audio (échantillonnage) |
+|---|---|---|
+| `imac-g3` | 300k | 22050 Hz |
+| `imac-g5` | 400k | 22050 Hz |
+| `powerbook-g4` | 400k | 44100 Hz |
+
+Exemple : `/watch?id=<video_id>&format=crop&computer=imac-g5` transcode la vidéo pour un iMac G5.
+
+---
+
 ## Prérequis
 
 - **Python 3.10+**
